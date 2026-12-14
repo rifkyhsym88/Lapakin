@@ -1,0 +1,6 @@
+{
+  "name": "Lapakin — Temukan Lapak, Mulai Jualan",
+  "description": "Platform marketplace dua sisi yang mempertemukan UMKM dengan pemilik ruang untuk penyewaan lapak usaha sementara yang fleksibel.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
