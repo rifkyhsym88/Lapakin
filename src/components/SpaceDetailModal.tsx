@@ -17,9 +17,11 @@ import {
   Image as ImageIcon,
   Navigation,
   AlertCircle,
+  Handshake,
 } from 'lucide-react';
 import { BookingOrder, SpaceListing, UserAccount } from '../types/lapakin';
 import {
+  addDaysISO,
   formatDateID,
   formatRupiah,
   generateTicketCode,
@@ -79,6 +81,8 @@ export const SpaceDetailModal: React.FC<SpaceDetailModalProps> = ({
   const [startDate, setStartDate] = useState<string>('');
   const [endDate, setEndDate] = useState<string>('');
   const [includeDeposit, setIncludeDeposit] = useState<boolean>(true);
+  const [coSellingSplit, setCoSellingSplit] = useState<boolean>(false);
+  const [productDeclared, setProductDeclared] = useState<string>('');
   const [bookingNotes, setBookingNotes] = useState<string>('');
 
   // Break-Even Simulator State
@@ -98,10 +102,37 @@ export const SpaceDetailModal: React.FC<SpaceDetailModalProps> = ({
   }, [startDate, endDate]);
 
   const totalDays = selectedDateList.length;
-  const rentSubtotal = totalDays * space.pricePerDay;
+  const effectiveDailyRate =
+    coSellingSplit && space.supportsCoSelling
+      ? Math.round(space.pricePerDay / 2)
+      : space.pricePerDay;
+  const baseRentSubtotal = totalDays * effectiveDailyRate;
+  const packageDiscountRate = totalDays >= 30 ? 0.2 : totalDays >= 7 ? 0.1 : 0;
+  const packageDiscountAmount = Math.round(baseRentSubtotal * packageDiscountRate);
+  const rentSubtotal = baseRentSubtotal - packageDiscountAmount;
   const platformFee = Math.round(rentSubtotal * 0.1);
   const activeDeposit = includeDeposit ? space.depositAmount : 0;
   const totalPayable = rentSubtotal + platformFee + activeDeposit;
+
+  const handleQuickSelectDuration = (days: number) => {
+    // Find first consecutive available window starting from 2026-12-14
+    for (let offset = 1; offset <= 40; offset++) {
+      const candStart = addDaysISO('2026-12-13', offset);
+      const candEnd = addDaysISO(candStart, days - 1);
+      const range = getDateRangeStrings(candStart, candEnd);
+      if (range.length === days && !range.some((d) => space.bookedDates.includes(d))) {
+        setStartDate(candStart);
+        setEndDate(candEnd);
+        setMonthIdx(candStart.startsWith('2027') ? 1 : 0);
+        return;
+      }
+    }
+    onNotify(
+      `Tidak ditemukan ${days} hari berurutan yang kosong`,
+      'Coba pilih tanggal secara manual di kalender.',
+      'warning'
+    );
+  };
 
   // Break-even calculations
   const estimatedDailyRevenue = avgProductPrice * dailyBuyersTarget;
@@ -195,6 +226,15 @@ export const SpaceDetailModal: React.FC<SpaceDetailModalProps> = ({
       return;
     }
 
+    if (!productDeclared.trim()) {
+      onNotify(
+        'Cantumkan jenis produk jualan Anda',
+        'Diperlukan untuk cek eksklusivitas agar tidak bentrok dengan produk pemilik ruang.',
+        'warning'
+      );
+      return;
+    }
+
     const finalStart = selectedDateList[0];
     const finalEnd = selectedDateList[selectedDateList.length - 1];
 
@@ -213,12 +253,16 @@ export const SpaceDetailModal: React.FC<SpaceDetailModalProps> = ({
       startDate: finalStart,
       endDate: finalEnd,
       totalDays,
-      dailyRate: space.pricePerDay,
+      dailyRate: effectiveDailyRate,
       rentSubtotal,
       platformFee,
       depositAmount: activeDeposit,
       totalPaid: totalPayable,
       status: space.instantBook ? 'Terkonfirmasi' : 'Menunggu Konfirmasi',
+      escrowStatus: 'Tertahan di Escrow',
+      checkedIn: false,
+      coSellingSplit: coSellingSplit && space.supportsCoSelling,
+      productDeclared: productDeclared.trim(),
       createdAt: '2026-12-13',
       hasReviewed: false,
       notes: bookingNotes.trim() || undefined,
@@ -678,6 +722,29 @@ export const SpaceDetailModal: React.FC<SpaceDetailModalProps> = ({
                     </div>
                   </div>
 
+                  {/* Quick Duration Selectors with Package Discounts */}
+                  <div className="flex flex-wrap items-center gap-1.5 mb-2.5">
+                    <span className="text-[11px] text-zinc-500 mr-0.5">Pilih cepat:</span>
+                    {[
+                      { days: 3, label: '3 Hari' },
+                      { days: 7, label: '7 Hari (-10%)' },
+                      { days: 14, label: '14 Hari (-10%)' },
+                    ].map((preset) => (
+                      <button
+                        key={preset.days}
+                        type="button"
+                        onClick={() => handleQuickSelectDuration(preset.days)}
+                        className={`px-2 py-1 rounded-md text-[11px] font-semibold border transition-colors ${
+                          totalDays === preset.days
+                            ? 'bg-orange-600 text-white border-orange-600'
+                            : 'bg-orange-50/70 text-orange-800 border-orange-200 hover:bg-orange-100'
+                        }`}
+                      >
+                        {preset.label}
+                      </button>
+                    ))}
+                  </div>
+
                   {/* Weekday Headers */}
                   <div className="grid grid-cols-7 gap-1 text-center text-[10px] font-semibold text-zinc-400 mb-1">
                     {['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'].map((d) => (
@@ -776,10 +843,17 @@ export const SpaceDetailModal: React.FC<SpaceDetailModalProps> = ({
 
                   <div className="flex items-center justify-between text-zinc-600 tabular-nums">
                     <span>
-                      Sewa ({formatRupiah(space.pricePerDay)} × {totalDays} hari)
+                      Sewa ({formatRupiah(effectiveDailyRate)} × {totalDays} hari)
                     </span>
-                    <span className="font-medium text-zinc-900">{formatRupiah(rentSubtotal)}</span>
+                    <span className="font-medium text-zinc-900">{formatRupiah(baseRentSubtotal)}</span>
                   </div>
+
+                  {packageDiscountAmount > 0 && (
+                    <div className="flex items-center justify-between text-emerald-700 font-semibold tabular-nums">
+                      <span>Diskon Paket {totalDays >= 30 ? 'Bulanan (20%)' : 'Mingguan (10%)'}</span>
+                      <span>-{formatRupiah(packageDiscountAmount)}</span>
+                    </div>
+                  )}
 
                   <div className="flex items-center justify-between text-zinc-600 tabular-nums">
                     <span>Biaya Layanan Platform (10%)</span>
@@ -792,17 +866,56 @@ export const SpaceDetailModal: React.FC<SpaceDetailModalProps> = ({
                         type="checkbox"
                         checked={includeDeposit}
                         onChange={(e) => setIncludeDeposit(e.target.checked)}
-                        className="rounded border-zinc-300 text-orange-600 focus:ring-orange-600"
+                        className="rounded border-zinc-300 text-[#C86428] focus:ring-[#C86428]"
                       />
-                      <span>Deposit Kebersihan (Dikembalikan)</span>
+                      <span>Deposit Kebersihan (Refundable)</span>
                     </label>
                     <span className="font-medium text-zinc-900">{formatRupiah(activeDeposit)}</span>
                   </div>
 
+                  {space.supportsCoSelling && (
+                    <div className="pt-2 border-t border-zinc-200">
+                      <label className="flex items-start gap-2 cursor-pointer text-xs">
+                        <input
+                          type="checkbox"
+                          checked={coSellingSplit}
+                          onChange={(e) => setCoSellingSplit(e.target.checked)}
+                          className="mt-0.5 rounded border-zinc-300 text-[#C86428] focus:ring-[#C86428]"
+                        />
+                        <div>
+                          <span className="font-semibold text-[#4A2E1B] inline-flex items-center gap-1">
+                            <Handshake className="w-3.5 h-3.5 text-[#C86428]" />
+                            Ajukan Patungan Booth 50:50 (Co-Selling)
+                          </span>
+                          <span className="block text-[11px] text-zinc-500">
+                            Bagi luas area & biaya sewa 50% bersama 1 UMKM pelengkap.
+                          </span>
+                        </div>
+                      </label>
+                    </div>
+                  )}
+
                   <div className="pt-2 border-t border-zinc-200 flex items-center justify-between text-sm font-bold text-zinc-900 tabular-nums">
-                    <span>Total Pembayaran</span>
-                    <span className="text-orange-700">{formatRupiah(totalPayable)}</span>
+                    <span>Total Pembayaran (Escrow)</span>
+                    <span className="text-[#9A4E22]">{formatRupiah(totalPayable)}</span>
                   </div>
+                </div>
+
+                {/* Product Exclusivity Check (Anti-Cannibalization) */}
+                <div className="p-3 bg-[#FAF7F2] border border-[#E7DDD1] rounded-xl space-y-2 text-xs">
+                  <div className="font-semibold text-[#2B1D14]">
+                    Cek Eksklusivitas Produk (Anti-Bentrok)
+                  </div>
+                  <p className="text-[11px] text-[#6E5644] leading-relaxed">
+                    {space.productRestriction}
+                  </p>
+                  <input
+                    type="text"
+                    value={productDeclared}
+                    onChange={(e) => setProductDeclared(e.target.value)}
+                    placeholder="Contoh: Dimsum Kukus & Matcha Dessert (wajib diisi)"
+                    className="w-full px-2.5 py-1.5 text-xs bg-white border border-[#D8CBB8] rounded-lg focus:outline-none focus:border-[#8B5E3C]"
+                  />
                 </div>
 
                 {/* Break-Even Mini-Simulator */}

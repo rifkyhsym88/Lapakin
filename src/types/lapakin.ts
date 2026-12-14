@@ -1,4 +1,4 @@
-export type UserRole = 'umkm' | 'owner' | 'admin';
+export type UserRole = 'umkm' | 'owner' | 'market' | 'admin';
 
 export type SpaceCategory =
   | 'Semua'
@@ -28,6 +28,8 @@ export type BookingStatus =
   | 'Sedang Berlangsung'
   | 'Selesai'
   | 'Dibatalkan';
+
+export type EscrowStatus = 'Tertahan di Escrow' | 'Siap Dicairkan' | 'Dicairkan ke Pemilik' | 'Dikembalikan (Refund)';
 
 export type VerificationStatus = 'Terverifikasi' | 'Menunggu Verifikasi' | 'Perlu Revisi';
 
@@ -66,6 +68,9 @@ export interface SpaceListing {
   operatingHours: string;
   allowCooking: boolean;
   cookingNote: string;
+  productRestriction: string; // Anti-cannibalization rule (e.g., no duplicate store items)
+  supportsCoSelling: boolean; // Co-selling 50:50 split option
+  isPublicInfra30?: boolean; // Aligned with Permen UMKM No. 9/2025
   rules: string[];
   cancellationPolicy: string;
   verified: boolean;
@@ -109,9 +114,26 @@ export interface BookingOrder {
   depositAmount: number;
   totalPaid: number;
   status: BookingStatus;
+  escrowStatus: EscrowStatus;
+  checkedIn: boolean;
+  coSellingSplit: boolean;
+  productDeclared: string;
   createdAt: string;
   hasReviewed?: boolean;
   notes?: string;
+}
+
+export interface DisputeTicket {
+  id: string;
+  bookingId: string;
+  ticketCode: string;
+  spaceTitle: string;
+  reporterName: string;
+  category: 'Ketidaksesuaian Fasilitas' | 'Force Majeure (Cuaca/Listrik)' | 'Pembatalan Mendadak';
+  description: string;
+  status: 'Menunggu Mediasi' | 'Selesai — Refund Sebagian' | 'Selesai — Penjadwalan Ulang';
+  createdAt: string;
+  resolutionNote?: string;
 }
 
 export interface UserAccount {

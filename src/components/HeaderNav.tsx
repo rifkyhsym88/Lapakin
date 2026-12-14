@@ -9,9 +9,11 @@ import {
   Store,
   ShieldCheck,
   Building2,
+  BarChart3,
   X,
 } from 'lucide-react';
 import { UserAccount, UserRole } from '../types/lapakin';
+import { LapakinLogo } from './LapakinLogo';
 
 interface HeaderNavProps {
   activeRole: UserRole;
@@ -73,37 +75,27 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 
   return (
     <>
-      {/* Primary Global Header (Sticky, compact <= 64px on mobile) */}
-      <header className="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-zinc-200">
+      {/* Primary Global Header (Minimalist Warm Brown) */}
+      <header className="sticky top-0 z-40 bg-[#FAF7F2]/95 backdrop-blur border-b border-[#E7DDD1]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 sm:gap-6">
-          {/* Brand Logo & Tagline */}
+          {/* Brand Logo matching attached PDF */}
           <button
             type="button"
             onClick={() => {
               onChangeRole('umkm');
               onChangeUmkmSubView('explore');
             }}
-            className="flex items-center gap-2.5 text-left shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-orange-600 rounded-lg"
+            className="shrink-0 group focus:outline-none focus-visible:ring-2 focus-visible:ring-[#8B5E3C] rounded-lg transition-transform duration-150 hover:scale-[1.01]"
           >
-            <div className="w-9 h-9 rounded-lg bg-orange-600 flex items-center justify-center text-white shrink-0 transition-transform duration-150 group-hover:scale-[1.03]">
-              <Store className="w-5 h-5" />
-            </div>
-            <div className="flex flex-col">
-              <span className="font-display text-lg font-bold tracking-tight text-zinc-900 leading-none whitespace-nowrap">
-                Lapakin
-              </span>
-              <span className="hidden sm:block text-[11px] text-zinc-500 mt-0.5 whitespace-nowrap">
-                Temukan lapak. Mulai jualan.
-              </span>
-            </div>
+            <LapakinLogo variant="light" showTagline size="md" />
           </button>
 
-          {/* Quick Search Bar in Header */}
+          {/* Quick Search Bar */}
           <form
             onSubmit={handleQuickSearchSubmit}
             className="hidden md:flex flex-1 max-w-md items-center relative"
           >
-            <Search className="w-4 h-4 text-zinc-400 absolute left-3 pointer-events-none" />
+            <Search className="w-4 h-4 text-[#8A7360] absolute left-3 pointer-events-none" />
             <input
               type="text"
               value={quickSearch}
@@ -116,42 +108,42 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
               }}
               placeholder="Cari area Medan, kafe, kampus, atau mal..."
               aria-label="Pencarian cepat lapak"
-              className="w-full pl-9 pr-8 py-2 text-sm bg-zinc-50 border border-zinc-200 rounded-lg text-zinc-900 placeholder:text-zinc-400 focus:bg-white focus:outline-none focus:border-orange-600 focus:ring-2 focus:ring-orange-600/15 transition-colors"
+              className="w-full pl-9 pr-8 py-2 text-sm bg-white border border-[#D8CBB8] rounded-xl text-[#2B1D14] placeholder:text-[#9A8472] focus:outline-none focus:border-[#8B5E3C] focus:ring-2 focus:ring-[#8B5E3C]/15 transition-colors"
             />
             {quickSearch && (
               <button
                 type="button"
                 onClick={() => onQuickSearchChange('')}
                 aria-label="Hapus kata kunci"
-                className="absolute right-2.5 text-zinc-400 hover:text-zinc-700 p-0.5"
+                className="absolute right-2.5 text-[#8A7360] hover:text-[#2B1D14] p-0.5"
               >
                 <X className="w-3.5 h-3.5" />
               </button>
             )}
           </form>
 
-          {/* Action Buttons: Favorit, Bandingkan, Pesanan Saya, Akun */}
+          {/* Actions */}
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
             <button
               type="button"
               onClick={onOpenFavorites}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-[#4A2E1B] hover:bg-[#EFE8DE] rounded-xl transition-colors whitespace-nowrap shrink-0"
               title="Daftar Lapak Favorit"
             >
-              <Heart className={`w-4 h-4 ${favoritesCount > 0 ? 'fill-orange-600 text-orange-600' : 'text-zinc-500'}`} />
+              <Heart className={`w-4 h-4 ${favoritesCount > 0 ? 'fill-[#C86428] text-[#C86428]' : 'text-[#7A614E]'}`} />
               <span className="hidden lg:inline">Favorit</span>
-              <span className="font-mono tabular-nums text-xs text-zinc-500">({favoritesCount})</span>
+              <span className="font-mono tabular-nums text-xs text-[#7A614E]">({favoritesCount})</span>
             </button>
 
             <button
               type="button"
               onClick={onOpenCompare}
-              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100 rounded-lg transition-colors whitespace-nowrap shrink-0"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium text-[#4A2E1B] hover:bg-[#EFE8DE] rounded-xl transition-colors whitespace-nowrap shrink-0"
               title="Bandingkan hingga 3 lapak"
             >
-              <GitCompareArrows className={`w-4 h-4 ${compareCount > 0 ? 'text-orange-600' : 'text-zinc-500'}`} />
+              <GitCompareArrows className={`w-4 h-4 ${compareCount > 0 ? 'text-[#C86428]' : 'text-[#7A614E]'}`} />
               <span className="hidden lg:inline">Bandingkan</span>
-              <span className="font-mono tabular-nums text-xs text-zinc-500">({compareCount})</span>
+              <span className="font-mono tabular-nums text-xs text-[#7A614E]">({compareCount})</span>
             </button>
 
             <button
@@ -160,37 +152,41 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 onChangeRole('umkm');
                 onChangeUmkmSubView('bookings');
               }}
-              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-lg transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-2 text-xs sm:text-sm font-medium rounded-xl transition-colors whitespace-nowrap shrink-0 ${
                 activeRole === 'umkm' && umkmSubView === 'bookings'
-                  ? 'bg-orange-50 text-orange-700 border border-orange-200'
-                  : 'text-zinc-700 hover:text-zinc-900 hover:bg-zinc-100'
+                  ? 'bg-[#4A2E1B] text-white'
+                  : 'text-[#4A2E1B] hover:bg-[#EFE8DE]'
               }`}
             >
-              <ReceiptText className="w-4 h-4 text-orange-600" />
+              <ReceiptText
+                className={`w-4 h-4 ${
+                  activeRole === 'umkm' && umkmSubView === 'bookings' ? 'text-amber-300' : 'text-[#C86428]'
+                }`}
+              />
               <span className="hidden sm:inline">Pesanan Saya</span>
               <span className="font-mono tabular-nums text-xs">({bookingsCount})</span>
             </button>
 
-            {/* Simulated Account Switcher */}
+            {/* Account Switcher */}
             <div className="relative" ref={menuRef}>
               <button
                 type="button"
                 onClick={() => setAccountMenuOpen((prev) => !prev)}
-                className="inline-flex items-center gap-2 pl-2 pr-2.5 py-1.5 bg-zinc-900 text-white rounded-lg hover:bg-zinc-800 transition-colors text-xs sm:text-sm font-medium whitespace-nowrap shrink-0"
+                className="inline-flex items-center gap-2 pl-2 pr-2.5 py-1.5 bg-[#3E2723] text-white rounded-xl hover:bg-[#5D3A29] transition-colors text-xs sm:text-sm font-medium whitespace-nowrap shrink-0"
               >
-                <span className="w-6 h-6 rounded-md bg-orange-600 text-white text-xs font-bold flex items-center justify-center shrink-0">
+                <span className="w-6 h-6 rounded-lg bg-[#C86428] text-white text-xs font-bold flex items-center justify-center shrink-0">
                   {activeAccount.initials}
                 </span>
                 <span className="hidden xl:inline max-w-[130px] truncate">{activeAccount.businessOrVenue}</span>
-                <ChevronDown className="w-3.5 h-3.5 text-zinc-400" />
+                <ChevronDown className="w-3.5 h-3.5 text-stone-300" />
               </button>
 
               {accountMenuOpen && (
-                <div className="absolute right-0 mt-2 w-72 bg-white border border-zinc-200 rounded-xl shadow-xl py-2 z-50">
-                  <div className="px-4 py-2 border-b border-zinc-100">
-                    <p className="text-xs font-medium text-zinc-500">Simulasi Ganti Profil Akun</p>
-                    <p className="text-sm font-semibold text-zinc-900 truncate mt-0.5">{activeAccount.name}</p>
-                    <p className="text-xs text-zinc-600 truncate">{activeAccount.businessOrVenue}</p>
+                <div className="absolute right-0 mt-2 w-72 bg-white border border-[#D8CBB8] rounded-2xl shadow-xl py-2 z-50">
+                  <div className="px-4 py-2 border-b border-[#EFE8DE]">
+                    <p className="text-xs font-medium text-[#7A614E]">Simulasi Ganti Profil Akun</p>
+                    <p className="text-sm font-semibold text-[#2B1D14] truncate mt-0.5">{activeAccount.name}</p>
+                    <p className="text-xs text-[#6E5644] truncate">{activeAccount.businessOrVenue}</p>
                   </div>
 
                   <div className="py-1">
@@ -204,25 +200,25 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                             onSwitchAccount(acc);
                             setAccountMenuOpen(false);
                           }}
-                          className={`w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-zinc-50 transition-colors ${
-                            isCurrent ? 'bg-orange-50/70' : ''
+                          className={`w-full text-left px-4 py-2.5 flex items-center gap-3 hover:bg-[#FAF7F2] transition-colors ${
+                            isCurrent ? 'bg-[#F5EDE2]' : ''
                           }`}
                         >
                           <div
                             className={`w-8 h-8 rounded-lg text-xs font-bold flex items-center justify-center shrink-0 ${
-                              isCurrent ? 'bg-orange-600 text-white' : 'bg-zinc-100 text-zinc-700'
+                              isCurrent ? 'bg-[#C86428] text-white' : 'bg-[#EFE8DE] text-[#4A2E1B]'
                             }`}
                           >
                             {acc.initials}
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
-                              <span className="text-xs font-semibold text-zinc-900 truncate">
+                              <span className="text-xs font-semibold text-[#2B1D14] truncate">
                                 {acc.businessOrVenue}
                               </span>
-                              {isCurrent && <UserCheck className="w-3.5 h-3.5 text-orange-600 shrink-0" />}
+                              {isCurrent && <UserCheck className="w-3.5 h-3.5 text-[#C86428] shrink-0" />}
                             </div>
-                            <p className="text-[11px] text-zinc-500 truncate">
+                            <p className="text-[11px] text-[#7A614E] truncate">
                               {acc.name} · {acc.roleLabel}
                             </p>
                           </div>
@@ -237,40 +233,39 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
         </div>
       </header>
 
-      {/* Secondary Workspace Role Switcher Toolbar (in-flow so mobile sticky stays compact) */}
-      <div className="bg-zinc-50 border-b border-zinc-200">
+      {/* Secondary Workspace Role Switcher Toolbar */}
+      <div className="bg-[#F3ECE3] border-b border-[#E7DDD1]">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-          {/* Role Switcher */}
-          <div className="flex items-center gap-1 p-1 bg-zinc-200/70 rounded-lg overflow-x-auto no-scrollbar">
+          <div className="flex items-center gap-1 p-1 bg-[#E7DDD1]/80 rounded-xl overflow-x-auto">
             <button
               type="button"
               onClick={() => {
                 onChangeRole('umkm');
                 onChangeUmkmSubView('explore');
               }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 activeRole === 'umkm'
-                  ? 'bg-white text-zinc-900 shadow-sm'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white text-[#2B1D14] shadow-xs'
+                  : 'text-[#5C4535] hover:text-[#2B1D14]'
               }`}
             >
-              <Store className="w-3.5 h-3.5 text-orange-600" />
+              <Store className="w-3.5 h-3.5 text-[#C86428]" />
               <span>Mode UMKM (Penyewa)</span>
             </button>
 
             <button
               type="button"
               onClick={() => onChangeRole('owner')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
                 activeRole === 'owner'
-                  ? 'bg-white text-zinc-900 shadow-sm'
-                  : 'text-zinc-600 hover:text-zinc-900'
+                  ? 'bg-white text-[#2B1D14] shadow-xs'
+                  : 'text-[#5C4535] hover:text-[#2B1D14]'
               }`}
             >
-              <Building2 className="w-3.5 h-3.5 text-orange-600" />
+              <Building2 className="w-3.5 h-3.5 text-[#C86428]" />
               <span>Mode Pemilik Ruang</span>
               {pendingOwnerCount > 0 && (
-                <span className="font-mono tabular-nums text-[11px] text-orange-700 font-bold">
+                <span className="font-mono tabular-nums text-[11px] text-[#9A4E22] font-bold">
                   ({pendingOwnerCount})
                 </span>
               )}
@@ -278,27 +273,40 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
 
             <button
               type="button"
-              onClick={() => onChangeRole('admin')}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
-                activeRole === 'admin'
-                  ? 'bg-white text-zinc-900 shadow-sm'
-                  : 'text-zinc-600 hover:text-zinc-900'
+              onClick={() => onChangeRole('market')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                activeRole === 'market'
+                  ? 'bg-white text-[#2B1D14] shadow-xs'
+                  : 'text-[#5C4535] hover:text-[#2B1D14]'
               }`}
             >
-              <ShieldCheck className="w-3.5 h-3.5 text-orange-600" />
-              <span>Mode Admin Verifikasi (Demo)</span>
+              <BarChart3 className="w-3.5 h-3.5 text-[#C86428]" />
+              <span>Riset Pasar & Regulasi</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => onChangeRole('admin')}
+              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors whitespace-nowrap shrink-0 ${
+                activeRole === 'admin'
+                  ? 'bg-white text-[#2B1D14] shadow-xs'
+                  : 'text-[#5C4535] hover:text-[#2B1D14]'
+              }`}
+            >
+              <ShieldCheck className="w-3.5 h-3.5 text-[#C86428]" />
+              <span>Verifikasi & Resolusi</span>
               {pendingAdminCount > 0 && (
-                <span className="font-mono tabular-nums text-[11px] text-amber-700 font-bold">
+                <span className="font-mono tabular-nums text-[11px] text-[#9A4E22] font-bold">
                   ({pendingAdminCount})
                 </span>
               )}
             </button>
           </div>
 
-          {/* Mobile Quick Search & Context Breadcrumb */}
+          {/* Mobile Quick Search & Context Links */}
           <div className="flex items-center justify-between gap-3">
             <form onSubmit={handleQuickSearchSubmit} className="md:hidden flex-1 relative">
-              <Search className="w-3.5 h-3.5 text-zinc-400 absolute left-2.5 top-1/2 -translate-y-1/2" />
+              <Search className="w-3.5 h-3.5 text-[#8A7360] absolute left-2.5 top-1/2 -translate-y-1/2" />
               <input
                 type="text"
                 value={quickSearch}
@@ -308,17 +316,17 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                   onChangeUmkmSubView('explore');
                 }}
                 placeholder="Cari lapak di Medan..."
-                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-zinc-200 rounded-md focus:outline-none focus:border-orange-600"
+                className="w-full pl-8 pr-3 py-1.5 text-xs bg-white border border-[#D8CBB8] rounded-lg focus:outline-none focus:border-[#8B5E3C]"
               />
             </form>
 
             {activeRole === 'umkm' && (
-              <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-zinc-600">
+              <div className="hidden sm:flex items-center gap-4 text-xs font-medium text-[#6E5644]">
                 <button
                   type="button"
                   onClick={() => onChangeUmkmSubView('explore')}
-                  className={`hover:text-zinc-900 transition-colors whitespace-nowrap ${
-                    umkmSubView === 'explore' ? 'text-orange-700 font-semibold underline underline-offset-4' : ''
+                  className={`hover:text-[#2B1D14] transition-colors whitespace-nowrap ${
+                    umkmSubView === 'explore' ? 'text-[#9A4E22] font-semibold underline underline-offset-4' : ''
                   }`}
                 >
                   Jelajah Lapak
@@ -326,11 +334,11 @@ export const HeaderNav: React.FC<HeaderNavProps> = ({
                 <button
                   type="button"
                   onClick={() => onChangeUmkmSubView('bookings')}
-                  className={`hover:text-zinc-900 transition-colors whitespace-nowrap ${
-                    umkmSubView === 'bookings' ? 'text-orange-700 font-semibold underline underline-offset-4' : ''
+                  className={`hover:text-[#2B1D14] transition-colors whitespace-nowrap ${
+                    umkmSubView === 'bookings' ? 'text-[#9A4E22] font-semibold underline underline-offset-4' : ''
                   }`}
                 >
-                  Pesanan & E-Ticket ({bookingsCount})
+                  Pesanan & Escrow ({bookingsCount})
                 </button>
               </div>
             )}

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import {
   BookingOrder,
+  DisputeTicket,
   ReviewItem,
   SpaceCategory,
   SpaceListing,
@@ -8,7 +9,7 @@ import {
   UserAccount,
   UserRole,
 } from './types/lapakin';
-import { DEMO_ACCOUNTS, INITIAL_BOOKINGS, INITIAL_LISTINGS } from './data/mockData';
+import { DEMO_ACCOUNTS, INITIAL_BOOKINGS, INITIAL_DISPUTES, INITIAL_LISTINGS } from './data/mockData';
 import { getDateRangeStrings } from './utils/format';
 import { HeaderNav } from './components/HeaderNav';
 import { UmkmExploreView } from './components/UmkmExploreView';
@@ -18,13 +19,16 @@ import { FavoritesDrawer } from './components/FavoritesDrawer';
 import { MyBookingsView } from './components/MyBookingsView';
 import { OwnerDashboardView } from './components/OwnerDashboardView';
 import { AdminVerificationView } from './components/AdminVerificationView';
+import { MarketIntelView } from './components/MarketIntelView';
 import { ToastContainer } from './components/ToastContainer';
+import { LapakinLogo } from './components/LapakinLogo';
 
-const STORAGE_KEY = 'lapakin_prototype_v1';
+const STORAGE_KEY = 'lapakin_prototype_v2';
 
 interface PersistedState {
   listings: SpaceListing[];
   bookings: BookingOrder[];
+  disputes: DisputeTicket[];
   favoriteIds: string[];
   compareIds: string[];
   activeAccountId: string;
@@ -36,7 +40,10 @@ function loadInitialState(): PersistedState {
     if (raw) {
       const parsed = JSON.parse(raw) as PersistedState;
       if (Array.isArray(parsed.listings) && Array.isArray(parsed.bookings)) {
-        return parsed;
+        return {
+          ...parsed,
+          disputes: Array.isArray(parsed.disputes) ? parsed.disputes : INITIAL_DISPUTES,
+        };
       }
     }
   } catch {
@@ -45,6 +52,7 @@ function loadInitialState(): PersistedState {
   return {
     listings: INITIAL_LISTINGS,
     bookings: INITIAL_BOOKINGS,
+    disputes: INITIAL_DISPUTES,
     favoriteIds: ['lapak-kafe-sudut', 'lapak-creative-hub'],
     compareIds: ['lapak-kafe-sudut', 'lapak-kampus-unimed'],
     activeAccountId: DEMO_ACCOUNTS[0].id,
@@ -56,6 +64,7 @@ export default function App() {
 
   const [listings, setListings] = useState<SpaceListing[]>(initial.listings);
   const [bookings, setBookings] = useState<BookingOrder[]>(initial.bookings);
+  const [disputes, setDisputes] = useState<DisputeTicket[]>(initial.disputes);
   const [favoriteIds, setFavoriteIds] = useState<string[]>(initial.favoriteIds);
   const [compareIds, setCompareIds] = useState<string[]>(initial.compareIds);
   const [activeAccount, setActiveAccount] = useState<UserAccount>(
@@ -93,12 +102,12 @@ export default function App() {
     []
   );
 
-  // Persist changes to localStorage
   useEffect(() => {
     try {
       const state: PersistedState = {
         listings,
         bookings,
+        disputes,
         favoriteIds,
         compareIds,
         activeAccountId: activeAccount.id,
@@ -107,7 +116,7 @@ export default function App() {
     } catch {
       // Ignore quota errors
     }
-  }, [listings, bookings, favoriteIds, compareIds, activeAccount]);
+  }, [listings, bookings, disputes, favoriteIds, compareIds, activeAccount]);
 
   const handleChangeRole = (role: UserRole) => {
     setActiveRole(role);
@@ -116,7 +125,9 @@ export default function App() {
         ? 'Mode UMKM (Penyewa)'
         : role === 'owner'
           ? 'Mode Pemilik Ruang'
-          : 'Mode Admin Verifikasi (Demo)';
+          : role === 'market'
+            ? 'Riset Pasar & Regulasi Terkini'
+            : 'Pusat Verifikasi & Resolusi';
     notify(`Beralih ke ${label}`, undefined, 'info');
   };
 
@@ -176,17 +187,41 @@ export default function App() {
     setUmkmSubView('bookings');
     notify(
       `Booking ${order.ticketCode} berhasil diajukan!`,
-      `Status: ${order.status}. Cek bukti booking Anda di Pesanan Saya.`,
+      `Dana dilindungi Escrow. Status: ${order.status}.`,
+      'success'
+    );
+  };
+
+  const handleCheckInEscrow = (bookingId: string) => {
+    setBookings((prev) =>
+      prev.map((b) =>
+        b.id === bookingId
+          ? {
+              ...b,
+              checkedIn: true,
+              status: 'Sedang Berlangsung',
+              escrowStatus: 'Siap Dicairkan',
+            }
+          : b
+      )
+    );
+    notify(
+      'Check-in lokasi terkonfirmasi!',
+      'Status pesanan aktif dan dana Escrow siap diteruskan ke pemilik ruang.',
       'success'
     );
   };
 
   const handleSimulateComplete = (bookingId: string) => {
     setBookings((prev) =>
-      prev.map((b) => (b.id === bookingId ? { ...b, status: 'Selesai' } : b))
+      prev.map((b) =>
+        b.id === bookingId
+          ? { ...b, status: 'Selesai', checkedIn: true, escrowStatus: 'Dicairkan ke Pemilik' }
+          : b
+      )
     );
     notify(
-      'Masa sewa disimulasikan selesai',
+      'Masa sewa selesai & Escrow dicairkan',
       'Anda sekarang dapat memberikan ulasan & rating untuk lapak ini.',
       'success'
     );
@@ -198,7 +233,11 @@ export default function App() {
     const datesToFree = getDateRangeStrings(target.startDate, target.endDate);
 
     setBookings((prev) =>
-      prev.map((b) => (b.id === bookingId ? { ...b, status: 'Dibatalkan' } : b))
+      prev.map((b) =>
+        b.id === bookingId
+          ? { ...b, status: 'Dibatalkan', escrowStatus: 'Dikembalikan (Refund)' }
+          : b
+      )
     );
     setListings((prev) =>
       prev.map((space) =>
@@ -212,7 +251,7 @@ export default function App() {
     );
     notify(
       `Pesanan ${target.ticketCode} dibatalkan`,
-      'Jadwal tanggal sewa telah dibuka kembali di kalender lapak.',
+      'Dana Escrow dikembalikan dan tanggal dibuka kembali.',
       'info'
     );
   };
@@ -239,6 +278,48 @@ export default function App() {
     notify(
       'Ulasan & rating berhasil dikirim!',
       'Ulasan Anda kini langsung tampil pada halaman detail lapak.',
+      'success'
+    );
+  };
+
+  const handleCreateDispute = (ticket: DisputeTicket) => {
+    setDisputes((prev) => [ticket, ...prev]);
+    notify(
+      'Laporan kendala dikirim ke Pusat Resolusi',
+      `Dana Escrow untuk ${ticket.ticketCode} ditahan sementara selama mediasi.`,
+      'warning'
+    );
+  };
+
+  const handleResolveDispute = (disputeId: string, resolution: 'refund' | 'reschedule') => {
+    const target = disputes.find((d) => d.id === disputeId);
+    setDisputes((prev) =>
+      prev.map((d) =>
+        d.id === disputeId
+          ? {
+              ...d,
+              status:
+                resolution === 'refund'
+                  ? 'Selesai — Refund Sebagian'
+                  : 'Selesai — Penjadwalan Ulang',
+              resolutionNote:
+                resolution === 'refund'
+                  ? 'Tim Mediasi menyetujui pengembalian 50% dana sewa dari Escrow ke UMKM.'
+                  : 'Tim Mediasi menyetujui penjadwalan ulang 1 hari pengganti tanpa biaya tambahan.',
+            }
+          : d
+      )
+    );
+    if (resolution === 'refund' && target) {
+      setBookings((prev) =>
+        prev.map((b) =>
+          b.id === target.bookingId ? { ...b, escrowStatus: 'Dikembalikan (Refund)' } : b
+        )
+      );
+    }
+    notify(
+      resolution === 'refund' ? 'Refund Escrow disetujui' : 'Penjadwalan ulang gratis disetujui',
+      target?.ticketCode,
       'success'
     );
   };
@@ -286,7 +367,11 @@ export default function App() {
     } else {
       const datesToFree = getDateRangeStrings(target.startDate, target.endDate);
       setBookings((prev) =>
-        prev.map((b) => (b.id === bookingId ? { ...b, status: 'Dibatalkan' } : b))
+        prev.map((b) =>
+          b.id === bookingId
+            ? { ...b, status: 'Dibatalkan', escrowStatus: 'Dikembalikan (Refund)' }
+            : b
+        )
       );
       setListings((prev) =>
         prev.map((space) =>
@@ -300,7 +385,7 @@ export default function App() {
       );
       notify(
         `Booking ${target.ticketCode} ditolak`,
-        'Tanggal tersebut dibuka kembali untuk penyewa lain.',
+        'Tanggal dibuka kembali & dana dikembalikan ke UMKM.',
         'warning'
       );
     }
@@ -351,17 +436,14 @@ export default function App() {
           : l
       )
     );
-    notify(
-      'Permintaan revisi dikirim',
-      target?.title,
-      'warning'
-    );
+    notify('Permintaan revisi dikirim', target?.title, 'warning');
   };
 
   const handleResetDemo = () => {
     localStorage.removeItem(STORAGE_KEY);
     setListings(INITIAL_LISTINGS);
     setBookings(INITIAL_BOOKINGS);
+    setDisputes(INITIAL_DISPUTES);
     setFavoriteIds(['lapak-kafe-sudut', 'lapak-creative-hub']);
     setCompareIds(['lapak-kafe-sudut', 'lapak-kampus-unimed']);
     setActiveAccount(DEMO_ACCOUNTS[0]);
@@ -384,10 +466,12 @@ export default function App() {
   const pendingOwnerCount = bookings.filter(
     (b) => ownerSpaceIds.includes(b.spaceId) && b.status === 'Menunggu Konfirmasi'
   ).length;
-  const pendingAdminCount = listings.filter((l) => !l.verified).length;
+  const pendingAdminCount =
+    listings.filter((l) => !l.verified).length +
+    disputes.filter((d) => d.status === 'Menunggu Mediasi').length;
 
   return (
-    <div className="min-h-screen flex flex-col bg-white text-zinc-900">
+    <div className="min-h-screen flex flex-col bg-[#FAF7F2] text-[#2B1D14]">
       <HeaderNav
         activeRole={activeRole}
         onChangeRole={handleChangeRole}
@@ -427,6 +511,7 @@ export default function App() {
               setDetailTarget({ spaceId: space.id, mediaTab })
             }
             onOpenCompareModal={() => setCompareOpen(true)}
+            onOpenMarketResearch={() => handleChangeRole('market')}
           />
         )}
 
@@ -435,9 +520,11 @@ export default function App() {
             bookings={bookings}
             listings={listings}
             onBackToExplore={() => setUmkmSubView('explore')}
+            onCheckInEscrow={handleCheckInEscrow}
             onSimulateComplete={handleSimulateComplete}
             onCancelBooking={handleCancelBooking}
             onSubmitReview={handleSubmitReview}
+            onCreateDispute={handleCreateDispute}
             onOpenSpaceById={(spaceId) => setDetailTarget({ spaceId, mediaTab: 'photo' })}
           />
         )}
@@ -455,22 +542,34 @@ export default function App() {
           />
         )}
 
+        {activeRole === 'market' && (
+          <MarketIntelView
+            onGoToExplore={() => {
+              setActiveRole('umkm');
+              setUmkmSubView('explore');
+            }}
+          />
+        )}
+
         {activeRole === 'admin' && (
           <AdminVerificationView
             listings={listings}
+            disputes={disputes}
             onApproveVerification={handleApproveVerification}
             onRequestRevision={handleRequestRevision}
+            onResolveDispute={handleResolveDispute}
           />
         )}
       </main>
 
-      {/* Clean Minimal Footer */}
-      <footer className="border-t border-zinc-200 bg-zinc-50 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-zinc-500">
-          <div>
-            <span className="font-display font-bold text-zinc-900">Lapakin</span>
-            <span className="mx-2" aria-hidden="true">·</span>
-            <span>Temukan lapak. Mulai jualan. Platform sewa ruang usaha sementara untuk UMKM Indonesia.</span>
+      {/* Warm Espresso-Sand Minimalist Footer */}
+      <footer className="border-t border-[#E7DDD1] bg-[#F3ECE3] mt-8">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-7 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 text-xs text-[#6E5644]">
+          <div className="flex flex-wrap items-center gap-3">
+            <LapakinLogo variant="light" showTagline size="sm" />
+            <span className="text-[#6E5644]">
+              Marketplace ruang berjualan sementara untuk UMKM & pengelola lokasi di Indonesia.
+            </span>
           </div>
 
           <div className="flex flex-wrap items-center gap-4 shrink-0">
@@ -480,28 +579,35 @@ export default function App() {
                 setActiveRole('umkm');
                 setUmkmSubView('explore');
               }}
-              className="hover:text-zinc-900 transition-colors"
+              className="hover:text-[#2B1D14] transition-colors"
             >
               Jelajah UMKM
             </button>
             <button
               type="button"
               onClick={() => setActiveRole('owner')}
-              className="hover:text-zinc-900 transition-colors"
+              className="hover:text-[#2B1D14] transition-colors"
             >
               Pemilik Ruang
             </button>
             <button
               type="button"
-              onClick={() => setActiveRole('admin')}
-              className="hover:text-zinc-900 transition-colors"
+              onClick={() => setActiveRole('market')}
+              className="hover:text-[#2B1D14] transition-colors"
             >
-              Verifikasi Admin
+              Riset Pasar & Regulasi
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveRole('admin')}
+              className="hover:text-[#2B1D14] transition-colors"
+            >
+              Verifikasi & Resolusi
             </button>
             <button
               type="button"
               onClick={handleResetDemo}
-              className="text-orange-700 font-semibold hover:underline"
+              className="text-[#9A4E22] font-semibold hover:underline"
             >
               Reset Data Demo
             </button>

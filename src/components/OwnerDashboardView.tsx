@@ -174,6 +174,9 @@ export const OwnerDashboardView: React.FC<OwnerDashboardViewProps> = ({
       cookingNote: newAllowCooking
         ? 'Diperbolehkan memasak ringan dengan peralatan aman.'
         : 'Khusus produk siap saji / display non-masak berat.',
+      productRestriction: 'Produk wajib rapi & tidak bentrok dengan produk utama pengelola lokasi.',
+      supportsCoSelling: newSize !== '2x2m',
+      isPublicInfra30: false,
       rules: [
         newRuleText.trim() || 'Menjaga kebersihan dan ketertiban area berjualan.',
         'Bongkar muat dilakukan sebelum jam operasional dimulai.',
